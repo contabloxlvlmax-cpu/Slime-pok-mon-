@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Sensors
@@ -154,6 +155,16 @@ fun GameMenuHomeScreen(
             },
             onClick = {
                 onResult { putExtra(GameMenuContract.RESULT_SCREEN_MODE, true) }
+            },
+        )
+
+        // Slime droid: cores, fundo, moldura e filtros
+        LemuroidSettingsMenuLink(
+            title = { Text(text = "Aparência") },
+            subtitle = { Text(text = "Cor e tamanho dos botões, fundo, moldura e filtros de tela") },
+            icon = { Icon(Icons.Filled.Palette, contentDescription = "Aparência") },
+            onClick = {
+                onResult { putExtra(GameMenuContract.RESULT_APPEARANCE, true) }
             },
         )
 

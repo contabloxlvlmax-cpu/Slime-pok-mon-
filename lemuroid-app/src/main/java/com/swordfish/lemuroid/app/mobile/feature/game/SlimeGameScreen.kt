@@ -71,6 +71,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -135,6 +136,9 @@ fun SlimeGameScreen(viewModel: BaseGameScreenViewModel) {
 
         // Slime droid: modo de tela (girar e tamanho da imagem), escolhido no menu.
         var screenMode by remember { mutableStateOf(SlimePadSettings.readScreenMode(context)) }
+        var appearance by remember { mutableStateOf(SlimeAppearance.read(context)) }
+        var bgVersion by remember { mutableStateOf(0) }
+        SlimeAppearanceEffects(viewModel, appearance)
         LaunchedEffect(screenMode.orientation) {
             context.findActivity()?.requestedOrientation = screenMode.orientation.androidValue
         }
@@ -211,6 +215,9 @@ fun SlimeGameScreen(viewModel: BaseGameScreenViewModel) {
             modifier = Modifier.fillMaxSize(),
             factory = { viewModel.createRetroView(context, lifecycle) },
         )
+
+        // Slime droid: fundo atrás dos botões e moldura em volta do jogo.
+        SlimeBackdrop(appearance, gameRect, bgVersion)
 
         // Tela cheia de verdade: desenha o mapa que existe à esquerda e à direita da tela do GBA.
         if (isLandscape && screenMode.scaling == SlimeScaling.ZOOM && cloneSlots.isEmpty() && viewModel.isGba()) {
@@ -318,6 +325,7 @@ fun SlimeGameScreen(viewModel: BaseGameScreenViewModel) {
             autoStartedAtMs = autoHunt.startedAtMs,
             autoMode = autoHunt.mode,
             custom = padCustom,
+            appearance = appearance,
             editing = editing,
             selectedGroup = selectedGroup,
             onSelectGroup = { selectedGroup = it },
@@ -459,6 +467,19 @@ fun SlimeGameScreen(viewModel: BaseGameScreenViewModel) {
                     onDismiss = { viewModel.showGamepadDialog(false) },
                 )
             }
+        }
+
+        val showAppearance = viewModel.isAppearanceDialogShown().collectAsState().value
+        if (showAppearance) {
+            SlimeAppearanceDialog(
+                current = appearance,
+                onChange = {
+                    appearance = it
+                    SlimeAppearance.save(context, it)
+                },
+                onImagePicked = { bgVersion++ },
+                onDismiss = { viewModel.showAppearanceDialog(false) },
+            )
         }
 
         val showScreenMode = viewModel.isScreenModeDialogShown().collectAsState().value
@@ -780,6 +801,7 @@ private fun SlimePad(
     autoStartedAtMs: Long,
     autoMode: com.swordfish.lemuroid.app.shared.game.autohunt.HuntMode,
     custom: PadCustom,
+    appearance: SlimeAppearanceState,
     editing: Boolean,
     selectedGroup: String?,
     onSelectGroup: (String?) -> Unit,
@@ -797,7 +819,10 @@ private fun SlimePad(
     // A base define a escala; os ajustes do jogador só mudam posição/tamanho dos botões.
     val baseLayout = remember(landscape, hasShoulders) { buildPadLayout(landscape, hasShoulders) }
     val transform = remember(baseLayout, controlRect) { PadTransform(baseLayout, controlRect) }
-    val layout = remember(baseLayout, custom.tweaks) { applyCustom(baseLayout, custom.tweaks) }
+    val layout =
+        remember(baseLayout, custom.tweaks, appearance.buttonSize) {
+            applyGlobalSize(applyCustom(baseLayout, custom.tweaks), appearance.buttonSize)
+        }
     val elements =
         when {
             editing -> layout.elements
@@ -1075,7 +1100,7 @@ private fun SlimePad(
     ) {
         val s = transform.scale
         val stroke = (4.5f * s).coerceAtLeast(2f)
-        val lineColor = Color(0xFF8E8E8E)
+        val lineColor = Color(appearance.buttonColor)
         val activeFill = Color.White.copy(alpha = 0.28f)
 
         val padAlpha = custom.opacity.coerceIn(0.1f, 1f)
@@ -1215,7 +1240,7 @@ private fun DrawScope.drawElement(
     }
 
     el.label?.let { label ->
-        textPaint.color = android.graphics.Color.rgb(0x8E, 0x8E, 0x8E)
+        textPaint.color = color.toArgb()
         textPaint.textSize = if (el.shape == Shape.CIRCLE) r.height * 0.5f else r.height * 0.5f
         val x =
             when (el.shape) {
@@ -1230,7 +1255,7 @@ private fun DrawScope.drawElement(
     drawIcon(el.icon, r, color, style, s)
 
     el.caption?.let { caption ->
-        textPaint.color = android.graphics.Color.rgb(0x8E, 0x8E, 0x8E)
+        textPaint.color = color.toArgb()
         textPaint.textSize = 22f * s
         drawContext.canvas.nativeCanvas.drawText(caption, r.center.x, r.bottom + 28f * s, textPaint)
     }
@@ -1861,6 +1886,29 @@ private fun padGroupName(group: String): String =
         "close" -> "FECHAR"
         else -> group.uppercase()
     }
+
+/** Tamanho geral dos botões (Aparência): cada botão cresce em volta do próprio centro. */
+private fun applyGlobalSize(
+    base: PadLayout,
+    g: Float,
+): PadLayout {
+    if (g == 1f) return base
+    val els =
+        base.elements.map { el ->
+            if (el.id in DPAD_IDS) {
+                el.copy(
+                    cx = base.dpadCx + (el.cx - base.dpadCx) * g,
+                    cy = base.dpadCy + (el.cy - base.dpadCy) * g,
+                    w = el.w * g,
+                    h = el.h * g,
+                    scale = el.scale * g,
+                )
+            } else {
+                el.copy(w = el.w * g, h = el.h * g, scale = el.scale * g)
+            }
+        }
+    return PadLayout(base.designW, base.designH, els, base.dpadCx, base.dpadCy, base.dpadRadius * g, base.bottomAligned)
+}
 
 private fun applyCustom(
     base: PadLayout,

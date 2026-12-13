@@ -411,6 +411,9 @@ abstract class BaseGameActivity : ImmersiveActivity() {
             if (data?.getBooleanExtra(GameMenuContract.RESULT_SCREEN_MODE, false) == true) {
                 baseGameScreenViewModel.showScreenModeDialog(true)
             }
+            if (data?.getBooleanExtra(GameMenuContract.RESULT_APPEARANCE, false) == true) {
+                baseGameScreenViewModel.showAppearanceDialog(true)
+            }
             if (data?.hasExtra(GameMenuContract.RESULT_CHANGE_TILT_CONFIG) == true) {
                 val tiltConfig = data.serializable<TiltConfiguration>(GameMenuContract.RESULT_CHANGE_TILT_CONFIG)
                 baseGameScreenViewModel.changeTiltConfiguration(tiltConfig!!)

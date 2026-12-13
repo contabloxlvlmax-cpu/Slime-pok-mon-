@@ -212,6 +212,14 @@ class BaseGameScreenViewModel(
     }
 
     // Slime droid: janela "Modo de tela"
+    private val appearanceDialogFlow = MutableStateFlow(false)
+
+    fun isAppearanceDialogShown(): kotlinx.coroutines.flow.StateFlow<Boolean> = appearanceDialogFlow
+
+    fun showAppearanceDialog(show: Boolean) {
+        appearanceDialogFlow.value = show
+    }
+
     private val screenModeDialogFlow = MutableStateFlow(false)
 
     fun isScreenModeDialogShown(): kotlinx.coroutines.flow.StateFlow<Boolean> = screenModeDialogFlow
