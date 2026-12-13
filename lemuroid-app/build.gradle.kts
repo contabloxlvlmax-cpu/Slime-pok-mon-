@@ -10,8 +10,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 293
-        versionName = "1.17.0-slime42" // Always remember to update Cores Tag!
+        versionCode = 294
+        versionName = "1.17.0-slime43" // Always remember to update Cores Tag!
         applicationId = "com.slimedroid.app"
     }
     flavorDimensions += listOf("opensource", "cores")

@@ -36,6 +36,8 @@ class ShinyDetector {
         val saveBlock1Ptr: Long? = null,
         val saveBlock1Fixed: Long? = null,
         val fishingByMashingA: Boolean = false,
+        /** Onde fica, dentro do SaveBlock1, a cópia do time que vai para o save. */
+        val savedPartyOffset: Long = 0x238,
     )
 
     private val acknowledged = HashSet<Long>()
@@ -66,9 +68,34 @@ class ShinyDetector {
         // Starters, presentes, ovos chocados: entram direto no time do jogador.
         for (i in 0 until PARTY_SIZE) {
             val key = shinyKeyAt(state, profile.playerParty + i * MON_SIZE) ?: continue
-            if (key !in acknowledged) return Shiny(key, inEnemyParty = false, slot = i)
+            if (key in acknowledged) continue
+            // O FireRed/Emerald carrega o time do save logo na abertura (tela do Charizard).
+            // Se o shiny já está gravado no save, ele é seu de antes: não é novidade.
+            if (isInSavedParty(state, profile, key)) {
+                acknowledged.add(key)
+                continue
+            }
+            return Shiny(key, inEnemyParty = false, slot = i)
         }
         return null
+    }
+
+    private fun isInSavedParty(
+        state: ByteArray,
+        profile: Profile,
+        key: Long,
+    ): Boolean {
+        val sb1 =
+            profile.saveBlock1Fixed
+                ?: profile.saveBlock1Ptr?.let { ptr -> stateOffset(ptr)?.let { readU32(state, it) } }
+                ?: return false
+        if (sb1 ushr 24 != 2L) return false
+        for (i in 0 until PARTY_SIZE) {
+            val o = stateOffset(sb1 + profile.savedPartyOffset + i * MON_SIZE) ?: return false
+            if (o + 8 > state.size) return false
+            if (((readU32(state, o) shl 32) or readU32(state, o + 4)) == key) return true
+        }
+        return false
     }
 
     /**
@@ -282,9 +309,9 @@ class ShinyDetector {
         // O time inimigo fica 600 bytes (6 x 100) antes do time do jogador no FR/LG,
         // e logo depois no Emerald.
         private val FIRERED =
-            Profile(playerParty = 0x02024284, enemyParty = 0x0202402C, saveBlock1Ptr = 0x03005008, fishingByMashingA = true)
+            Profile(playerParty = 0x02024284, enemyParty = 0x0202402C, saveBlock1Ptr = 0x03005008, fishingByMashingA = true, savedPartyOffset = 0x38)
         private val LEAFGREEN =
-            Profile(playerParty = 0x02024284, enemyParty = 0x0202402C, saveBlock1Ptr = 0x03005008, fishingByMashingA = true)
+            Profile(playerParty = 0x02024284, enemyParty = 0x0202402C, saveBlock1Ptr = 0x03005008, fishingByMashingA = true, savedPartyOffset = 0x38)
         private val EMERALD = Profile(playerParty = 0x020244EC, enemyParty = 0x02024744, saveBlock1Ptr = 0x03005D8C)
         private val RUSA = Profile(playerParty = 0x03004360, enemyParty = 0x030045C0, saveBlock1Fixed = 0x02025734)
 
