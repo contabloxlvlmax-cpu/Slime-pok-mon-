@@ -90,6 +90,19 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 8
 .pix-steps{text-align:left;max-width:520px;margin:0 auto}
 .pix-big .note{color:var(--muted);font-size:14px;margin:0}
 .nav .pixbtn{background:var(--hot);color:#fff;margin-left:12px;padding:8px 12px;font-size:11px;white-space:nowrap}
+
+.wn-back{position:fixed;inset:0;z-index:100;background:rgba(5,2,15,.72);display:flex;align-items:center;justify-content:center;padding:18px;opacity:0;transition:opacity .25s}
+.wn-back.show{opacity:1}
+.wn{width:min(520px,100%);max-height:86vh;overflow:auto;background:var(--panel);border:3px solid var(--accent);border-radius:var(--radius);box-shadow:var(--shadow),0 0 0 6px color-mix(in srgb,var(--accent) 18%,transparent);padding:24px 22px 20px;transform:translateY(14px) scale(.97);transition:transform .25s}
+.wn-back.show .wn{transform:none}
+.wn .wn-tag{font-family:"Press",monospace;font-size:11px;color:var(--accent);letter-spacing:1px}
+.wn h3{font-family:"Press",monospace;font-size:clamp(16px,4.4vw,21px);margin:10px 0 4px;line-height:1.4}
+.wn .wn-date{color:var(--muted);font-size:13px}
+.wn ul{margin:16px 0 20px;padding-left:20px;line-height:1.6}
+.wn ul li{margin-bottom:8px}
+.wn .wn-btns{display:flex;gap:10px;flex-wrap:wrap}
+.wn .wn-btns .btn{flex:1;justify-content:center;text-align:center;cursor:pointer}
+.wn .wn-close{background:transparent;color:var(--text);border:2px solid var(--line)}
 .apoie{scroll-margin-top:70px}
 .btn.apoiebtn{background:var(--hot);color:#fff}
 @media (max-width:1060px){.nav nav{display:none}.nav .pixbtn{margin-left:auto;margin-right:8px}.nav .btn:last-child{margin-left:0}}@media (max-width:340px){.nav .logo{display:none}.nav .btn{padding:6px 7px;font-size:8px}.nav .pixbtn{margin-right:4px}}@media (max-width:400px){.nav .btn{padding:7px 9px;font-size:9px}.nav .pixbtn{margin-right:5px}.nav{gap:6px}}@media (max-width:480px){.nav .logo{font-size:0;gap:0}.nav .logo svg{width:34px;height:30px}.nav .pixbtn{padding:7px 9px;font-size:10px;margin-right:6px}}
@@ -409,7 +422,8 @@ footer a:hover{color:var(--text)}
       <div class="card">
         <h3><span>Versão 42</span><span class="date">12 de dez. de 2026</span></h3>
         <ul>
-          <li>Botão BUG ganhou a opção "GitHub": abre um relato novo no repositório do projeto, já preenchido.</li>
+          <li>Corrigido: o AUTO Inicial podia acusar "SHINY!" falso na tela de título.</li>
+          <li>Novo botão BUG no controle: tira print, junta o log e salva em Download/Slime droid/Bugs. Dá pra mandar no grupo ou abrir um relato no GitHub já preenchido.</li>
           <li>Site e código agora ficam no GitHub.</li>
         </ul>
       </div>
@@ -555,6 +569,28 @@ function done(m){o.textContent=m;setTimeout(function(){o.textContent=''},3500)}
 b.addEventListener('click',function(){var k='81996143997';
 if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(k).then(function(){done('Chave Pix copiada!')},function(){fb()})}else fb();
 function fb(){var t=document.createElement('textarea');t.value=k;document.body.appendChild(t);t.select();try{document.execCommand('copy');done('Chave Pix copiada!')}catch(e){done('Copie manualmente: '+k)}document.body.removeChild(t)}});})();
+</script>
+<script>
+/* Janela "O que tem de novo": mostra a versão mais nova da seção Novidades, uma vez por versão. */
+(function(){
+  var card=document.querySelector('#novidades .card'); if(!card) return;
+  var spans=card.querySelectorAll('h3 span'), ver=(spans[0]||{}).textContent||'', date=(spans[1]||{}).textContent||'';
+  var list=card.querySelector('ul'); if(!ver||!list) return;
+  var key='slime-wn-seen', seen=null; try{seen=localStorage.getItem(key)}catch(e){}
+  if(seen===ver && !/[?&]novidades/.test(location.search)) return;
+  var back=document.createElement('div'); back.className='wn-back';
+  back.innerHTML='<div class="wn" role="dialog" aria-modal="true" aria-labelledby="wnTitle">'+
+    '<div class="wn-tag">ATUALIZAÇÃO</div><h3 id="wnTitle"></h3><div class="wn-date"></div><ul></ul>'+
+    '<div class="wn-btns"><a class="btn" href="#baixar" data-go>▼ Baixar agora</a><button class="btn wn-close" type="button">Fechar</button></div></div>';
+  back.querySelector('#wnTitle').textContent='Novidades da '+ver.toLowerCase();
+  back.querySelector('.wn-date').textContent=date;
+  back.querySelector('ul').innerHTML=list.innerHTML;
+  function close(){try{localStorage.setItem(key,ver)}catch(e){} back.classList.remove('show'); setTimeout(function(){back.remove()},250); document.removeEventListener('keydown',esc)}
+  function esc(e){if(e.key==='Escape')close()}
+  back.addEventListener('click',function(e){if(e.target===back||e.target.closest('.wn-close')||e.target.closest('[data-go]'))close()});
+  document.addEventListener('keydown',esc);
+  setTimeout(function(){document.body.appendChild(back);requestAnimationFrame(function(){back.classList.add('show');back.querySelector('.wn-close').focus({preventScroll:true})})},700);
+})();
 </script>
 </body>
 </html>
