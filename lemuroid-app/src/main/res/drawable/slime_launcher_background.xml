@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Slime droid: ícone (slime com antenas + estrelas de shiny) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#24133F"
+        android:pathData="M0,0 L108,0 L108,108 L0,108 Z" />
+    <path
+        android:fillColor="#3A1F66"
+        android:pathData="M14,58 a40,40 0 1,0 80,0 a40,40 0 1,0 -80,0 Z" />
+    <path
+        android:fillColor="#4B2A82"
+        android:pathData="M24,58 a30,30 0 1,0 60,0 a30,30 0 1,0 -60,0 Z" />
+</vector>
